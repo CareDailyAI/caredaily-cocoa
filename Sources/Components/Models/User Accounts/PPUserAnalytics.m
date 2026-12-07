@@ -18,11 +18,32 @@
  * quiet the analytics logging to only the most critical events
  */
 + (void)refresh {
+    // getLoggingLevel runs for every tracked event, including every API error.
+    // Without a throttle, a failing request (for example, the property is not set
+    // on the cloud, or the cloud answers 44 "Too many API calls") tracks an error,
+    // which calls this again, which fails again: the requests never stop.
+    static BOOL refreshing = NO;
+    static NSTimeInterval lastRefresh = 0;
+    @synchronized (self) {
+        NSTimeInterval now = [[NSDate date] timeIntervalSince1970];
+        if (refreshing || now - lastRefresh < SYSTEM_PROPERTY_CACHE_REFRESH_TIME_SECONDS) {
+            return;
+        }
+        refreshing = YES;
+        lastRefresh = now;
+    }
     [PPSystemAndUserProperties getUserOrSystemProperty:SYSTEM_PROPERTY_ANALYTICS_LEVEL isPublic:PPSystemPropertyPublicFalse callback:^(NSString *s) {
-		NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-		[defaults setObject:s forKey:SYSTEM_PROPERTY_ANALYTICS_LEVEL];
-		[defaults synchronize];
-	}];
+        NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
+        if (s != nil && ![s isEqualToString:@""]) {
+            [defaults setObject:s forKey:SYSTEM_PROPERTY_ANALYTICS_LEVEL];
+        }
+        else {
+            [defaults removeObjectForKey:SYSTEM_PROPERTY_ANALYTICS_LEVEL];
+        }
+        @synchronized (self) {
+            refreshing = NO;
+        }
+    }];
 }
 
 /**

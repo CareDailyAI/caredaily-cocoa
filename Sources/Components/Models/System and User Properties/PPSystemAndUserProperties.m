@@ -112,6 +112,12 @@
             NSString *responseString = [[NSString alloc] initWithData:responseData encoding:NSUTF8StringEncoding];
             PPLogAPI(@"%@", [PPCurlDebug responseToDescription:responseString]);
             
+            // A JSON body with a result code is a cloud error, not the property's value.
+            // A plain-text value fails JSON parsing, so only a result code error counts here.
+            if (error != nil && ![error.domain isEqualToString:NSCocoaErrorDomain]) {
+                responseString = nil;
+            }
+            
             PPLogAPI(@"< %s", dispatch_queue_get_label(DISPATCH_CURRENT_QUEUE_LABEL));
             
             dispatch_async(dispatch_get_main_queue(), ^{
