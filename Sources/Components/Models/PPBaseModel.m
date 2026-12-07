@@ -250,6 +250,8 @@ static NSString *kTrackingKey = @"com.peoplepowerco.lib.Peoplepower.trackingDisa
         case 43:
             break;
         case 44: // Too often API calls
+            // Tracking this error makes more API calls, which keeps the lock in place.
+            track = NO;
             [errorDetail setValue:NSLocalizedStringWithDefaultValue(@"ppc.error.code.44.description", nil, [PPBaseModel bundle], @"Too many API calls", @"Error - 44") forKey:NSLocalizedDescriptionKey];
             break;
         case 45: // The communication channel is not authenticated
